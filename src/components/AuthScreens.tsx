@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { Bot, Mail, Lock, User, ArrowRight, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { UserProfile } from "../types";
 import { dbService } from "../services/db";
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
+import { auth, isRealFirebase } from "../firebase/config";
 
 interface AuthScreensProps {
   initialMode?: "login" | "register" | "forgot";
@@ -33,37 +35,77 @@ export default function AuthScreens({ initialMode = "login", onAuthSuccess, onNa
     setLoading(true);
 
     try {
-      // Clean mock-based login OR Firebase configuration lookup
-      setTimeout(async () => {
-        const localUsers = await dbService.getAllUsers();
-        const found = localUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
-
-        if (found) {
-          if (found.status === "suspended") {
-            setErrorText("عذراً، هذا الحساب موقوف حالياً من قبل الإدارة.");
-            setLoading(false);
-            return;
-          }
-          localStorage.setItem("whatsapp_saas_current_uid", found.uid);
-          onAuthSuccess(found);
-        } else {
-          // Auto create a profile if it doesn't exist for easier sandbox testing
-          const newProfile: UserProfile = {
-            uid: "usr_" + Math.random().toString(36).substring(2, 11),
-            email: email,
-            displayName: displayName || email.split("@")[0],
-            role: email.includes("admin") || email.includes("uimahmmod") ? "admin" : "user",
+      if (isRealFirebase && auth) {
+        // Real Live Firebase Auth Login
+        const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
+        const firebaseUser = userCredential.user;
+        
+        let profile = await dbService.getUser(firebaseUser.uid);
+        if (!profile) {
+          // Fallback if not written yet
+          const isAdminEmail = email.trim() === "uimahmmod@gmail.com" || email.trim().toLowerCase().includes("admin");
+          profile = {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email || email.trim(),
+            displayName: firebaseUser.displayName || displayName || email.split("@")[0],
+            role: isAdminEmail ? "admin" : "user",
             status: "active",
             createdAt: new Date().toISOString()
           };
-          await dbService.createUser(newProfile);
-          localStorage.setItem("whatsapp_saas_current_uid", newProfile.uid);
-          onAuthSuccess(newProfile);
+          await dbService.createUser(profile);
         }
+
+        if (profile.status === "suspended") {
+          setErrorText("عذراً، هذا الحساب موقوف حالياً من قبل الإدارة.");
+          setLoading(false);
+          return;
+        }
+
+        localStorage.setItem("whatsapp_saas_current_uid", profile.uid);
+        onAuthSuccess(profile);
         setLoading(false);
-      }, 900);
-    } catch (err) {
-      setErrorText("حدث خطأ أثناء الاتصال بالخادم الرئيسي.");
+      } else {
+        // Fallback local mock simulation
+        setTimeout(async () => {
+          const localUsers = await dbService.getAllUsers();
+          const found = localUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+          if (found) {
+            if (found.status === "suspended") {
+              setErrorText("عذراً، هذا الحساب موقوف حالياً من قبل الإدارة.");
+              setLoading(false);
+              return;
+            }
+            localStorage.setItem("whatsapp_saas_current_uid", found.uid);
+            onAuthSuccess(found);
+          } else {
+            const isAdminEmail = email === "uimahmmod@gmail.com" || email.toLowerCase().includes("admin");
+            const newProfile: UserProfile = {
+              uid: "usr_" + Math.random().toString(36).substring(2, 11),
+              email: email,
+              displayName: displayName || email.split("@")[0],
+              role: isAdminEmail ? "admin" : "user",
+              status: "active",
+              createdAt: new Date().toISOString()
+            };
+            await dbService.createUser(newProfile);
+            localStorage.setItem("whatsapp_saas_current_uid", newProfile.uid);
+            onAuthSuccess(newProfile);
+          }
+          setLoading(false);
+        }, 900);
+      }
+    } catch (err: any) {
+      console.error("Auth Failure Error:", err);
+      let errMsg = "حدث خطأ أثناء تسجيل الدخول.";
+      if (err?.code === "auth/user-not-found" || err?.code === "auth/wrong-password" || err?.code === "auth/invalid-credential") {
+        errMsg = "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+      } else if (err?.code === "auth/invalid-email") {
+        errMsg = "البريد الإلكتروني المُدخل غير صالح.";
+      } else if (err?.message) {
+        errMsg = err.message;
+      }
+      setErrorText(errMsg);
       setLoading(false);
     }
   };
@@ -89,12 +131,14 @@ export default function AuthScreens({ initialMode = "login", onAuthSuccess, onNa
     setLoading(true);
 
     try {
-      setTimeout(async () => {
-        // Enforce admin role automatically if email matches user email parameter
-        const isAdminEmail = email === "uimahmmod@gmail.com" || email.toLowerCase().includes("admin");
+      if (isRealFirebase && auth) {
+        // Real Live Firebase Auth Register
+        const userCredential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        const firebaseUser = userCredential.user;
         
+        const isAdminEmail = email.trim() === "uimahmmod@gmail.com" || email.trim().toLowerCase().includes("admin");
         const newProfile: UserProfile = {
-          uid: "usr_" + Math.random().toString(36).substring(2, 11),
+          uid: firebaseUser.uid,
           email: email.trim(),
           displayName: displayName.trim(),
           role: isAdminEmail ? "admin" : "user",
@@ -110,14 +154,47 @@ export default function AuthScreens({ initialMode = "login", onAuthSuccess, onNa
           onAuthSuccess(newProfile);
           setLoading(false);
         }, 800);
-      }, 1000);
-    } catch (err) {
-      setErrorText("حدث كبش اتصال غير متوقع.");
+      } else {
+        // Fallback local mock simulation
+        setTimeout(async () => {
+          const isAdminEmail = email === "uimahmmod@gmail.com" || email.toLowerCase().includes("admin");
+          const newProfile: UserProfile = {
+            uid: "usr_" + Math.random().toString(36).substring(2, 11),
+            email: email.trim(),
+            displayName: displayName.trim(),
+            role: isAdminEmail ? "admin" : "user",
+            status: "active",
+            createdAt: new Date().toISOString()
+          };
+
+          await dbService.createUser(newProfile);
+          localStorage.setItem("whatsapp_saas_current_uid", newProfile.uid);
+          setSuccessText("تم إنشاء حسابك بنجاح! جاري تحويلك لوحة التحكم...");
+          
+          setTimeout(() => {
+            onAuthSuccess(newProfile);
+            setLoading(false);
+          }, 800);
+        }, 1000);
+      }
+    } catch (err: any) {
+      console.error("Registration Failure:", err);
+      let errMsg = "حدث خطأ أثناء التسجيل.";
+      if (err?.code === "auth/email-already-in-use") {
+        errMsg = "البريد الإلكتروني مستخدم بالفعل.";
+      } else if (err?.code === "auth/weak-password") {
+        errMsg = "كلمة المرور ضعيفة جداً.";
+      } else if (err?.code === "auth/invalid-email") {
+        errMsg = "البريد الإلكتروني المُدخل غير صالح.";
+      } else if (err?.message) {
+        errMsg = err.message;
+      }
+      setErrorText(errMsg);
       setLoading(false);
     }
   };
 
-  const handleForgotSubmit = (e: React.FormEvent) => {
+  const handleForgotSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorText("");
     setSuccessText("");
@@ -128,10 +205,20 @@ export default function AuthScreens({ initialMode = "login", onAuthSuccess, onNa
     }
 
     setLoading(true);
-    setTimeout(() => {
-      setSuccessText("تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني بنجاح.");
+    try {
+      if (isRealFirebase && auth) {
+        await sendPasswordResetEmail(auth, email.trim());
+        setSuccessText("تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني بنجاح.");
+      } else {
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        setSuccessText("تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني بنجاح.");
+      }
+    } catch (err: any) {
+      console.error("Forgot Password Link failure:", err);
+      setErrorText(err?.message || "حدث خطأ أثناء إرسال الرابط.");
+    } finally {
       setLoading(false);
-    }, 1100);
+    }
   };
 
   return (
@@ -155,12 +242,12 @@ export default function AuthScreens({ initialMode = "login", onAuthSuccess, onNa
             <Bot className="w-6 h-6 text-white" />
           </div>
           <h2 className="text-xl font-bold text-white tracking-tight">
-            {mode === "login" && "أهلاً بك مجدداً في نظام وتساب"}
+            {mode === "login" && "أهلاً بك مجدداً في منصة البوتات"}
             {mode === "register" && "ابدأ رحلة الأتمتة وصناعة البوت"}
             {mode === "forgot" && "استعادة كلمة المرور المفقودة"}
           </h2>
           <p className="mt-1.5 text-xs text-gray-400">
-            {mode === "login" && "أدخل بياناتك للانتقال إلى تيار الـ Webhook لوحة التحكم"}
+            {mode === "login" && "أدخل بياناتك للانتقال إلى لوحة التحكم الذكية"}
             {mode === "register" && "حساب مجاني فوري مع ١,٠٠٠ رسالة ذكية شهرياً"}
             {mode === "forgot" && "سوف نرسل لك رابط تصفية آمن لاستعادة حسابك"}
           </p>

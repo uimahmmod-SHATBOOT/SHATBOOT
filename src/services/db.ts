@@ -11,7 +11,7 @@ import {
   addDoc,
   getDocFromServer
 } from "firebase/firestore";
-import { db, isRealFirebase } from "../firebase/config";
+import { db, isRealFirebase, auth } from "../firebase/config";
 import { Bot, Conversation, Message, Subscription, UserProfile, SystemStats, UserStatus, SubscriptionPlan } from "../types";
 
 // Standard Error Handler conforming to the Firebase Integration Skill guidelines
@@ -54,7 +54,7 @@ const defaultBots: Bot[] = [
   {
     id: "bot_2",
     name: "خدمة عملاء عيادة دنتال كير",
-    businessDescription: "بوت وتساب آلي لحجز المواعيد واستشارة أوقات الدوام والخدمات المقدمة في العيادة.",
+    businessDescription: "مساعد حواري ذكي لحجز المواعيد واستشارة أوقات الدوام والخدمات المقدمة في العيادة.",
     personality: "مهذب، منظم، دقيق ومتعاطف.",
     customPrompt: "أنت المساعد الطبي لعيادة دنتال كير لطب الأسنان. أجب عن استفسارات المواعيد، خدماتنا تشمل تبييض الأسنان (٩٠٠ ريال)، زراعة الأسنان، والتقويم. دوامنا من السبت إلى الخميس من ١ ظهراً إلى ٩ مساءً. اطلب من المريض اسمه ورقم جواله للتنسيق في حال رغب بالحجز.",
     ownerId: "demo_user_1",
@@ -198,12 +198,23 @@ export const dbService = {
   // SESSION AUTH HELPERS
   // ----------------------------------------------------
   async getCurrentUser(): Promise<UserProfile | null> {
-    const cachedUid = localStorage.getItem("whatsapp_saas_current_uid") || "demo_user_1";
+    if (isRealFirebase && auth?.currentUser) {
+      return this.getUser(auth.currentUser.uid);
+    }
+    const cachedUid = localStorage.getItem("whatsapp_saas_current_uid");
+    if (!cachedUid) return null;
     return this.getUser(cachedUid);
   },
 
   async logoutCurrentUser(): Promise<void> {
     localStorage.removeItem("whatsapp_saas_current_uid");
+    if (isRealFirebase && auth) {
+      try {
+        await auth.signOut();
+      } catch (err) {
+        console.error("Firebase Auth SignOut Error:", err);
+      }
+    }
   },
 
   async clearConversations(userId: string): Promise<void> {
@@ -323,6 +334,21 @@ export const dbService = {
   // ----------------------------------------------------
   // BOTS MANAGEMENT
   // ----------------------------------------------------
+  async getBot(botId: string): Promise<Bot | null> {
+    if (isRealFirebase) {
+      try {
+        const docSnap = await getDoc(doc(db, "bots", botId));
+        if (docSnap.exists()) {
+          return docSnap.data() as Bot;
+        }
+      } catch (error) {
+        handleFirestoreError(error, OperationType.GET, `bots/${botId}`);
+      }
+    }
+    const localBots: Bot[] = JSON.parse(localStorage.getItem("whatsapp_saas_bots") || "[]");
+    return localBots.find(b => b.id === botId) || null;
+  },
+
   async getBots(ownerId: string): Promise<Bot[]> {
     if (isRealFirebase) {
       try {

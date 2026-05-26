@@ -48,7 +48,7 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
   const [sandboxMessage, setSandboxMessage] = useState("");
   const [sandboxResponseLoading, setSandboxResponseLoading] = useState(false);
   const [sandboxLogs, setSandboxLogs] = useState<Array<{ sender: "user" | "bot"; text: string }>>([
-    { sender: "bot", text: "أهلاً بك في مختبر محاكاة وتساب! اكتب أي سؤال هنا لتجربة ردود الذكاء الاصطناعي بناءً على القواعد والمطالبات التي صممتها." }
+    { sender: "bot", text: "أهلاً بك في مختبر محاكاة المساعد الحواري! اكتب واستفسر اليوم لتجربة وفهم نبرة الذكاء الاصطناعي وقدرته على الإقناع والدعم التقني." }
   ]);
 
   const handleOpenCreate = () => {
@@ -149,6 +149,12 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
     setSandboxResponseLoading(true);
 
     try {
+      // Create snapshot of current history before appending the current message response
+      const historyContext = sandboxLogs.map(log => ({
+        sender: log.sender === "user" ? "customer" : "bot",
+        text: log.text
+      }));
+
       // Call Gemini real completion API proxy on the Express server
       const response = await fetch("/api/gemini/reply", {
         method: "POST",
@@ -156,7 +162,8 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
         body: JSON.stringify({
           prompt: userMsg,
           customPrompt: selectedBot.customPrompt,
-          personality: selectedBot.personality
+          personality: selectedBot.personality,
+          history: historyContext
         })
       });
 
@@ -176,8 +183,8 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
       {/* HEADER BAR */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 select-none">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold font-sans text-white">إدارة مساعدي وتساب</h1>
-          <p className="text-gray-400 text-xs mt-1">تعديل شخصية الذكاء الاصطناعي، مراجعة أوامر التلقيم، واختبار الردود في مختبرنا المباشر.</p>
+          <h1 className="text-xl md:text-2xl font-bold font-sans text-white">إدارة البوتات الذكية</h1>
+          <p className="text-gray-400 text-xs mt-1">أشرف على شخصية البوت، اضبط التعليمات والمطالبات، واختبر المساعدين واعرف رابط المشاركة العام.</p>
         </div>
         {view === "list" && (
           <button 
@@ -214,7 +221,7 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
               </div>
               <h3 className="text-base font-bold text-white mb-1">لا يتوفر أي مساعدين حتى الآن</h3>
               <p className="text-xs text-gray-500 max-w-sm mx-auto mb-6">
-                البوتات تساعدك على الرد الآلي الوفير على وتساب. قم بصناعة أول مساعد ذكي وتلقيمه بالتوجيه الآن!
+                البوتات تساعدك على الرد التلقائي السريع على زوارك وعملائك. قم بصناعة أول مساعد ذكي وتلقيمه بالتوجيه الآن!
               </p>
               <button 
                 onClick={handleOpenCreate}
@@ -235,7 +242,7 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
                         </div>
                         <div>
                           <h3 className="text-sm font-bold text-white">{bot.name}</h3>
-                          <span className="text-[10px] text-gray-500 truncate block mt-0.5">{bot.phoneInput}</span>
+                          <span className="text-[10px] text-gray-500 truncate block mt-0.5">معرف البوت: {bot.id}</span>
                         </div>
                       </div>
                       
@@ -320,7 +327,7 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
               </div>
 
               <div>
-                <label className="block text-xs text-gray-400 mb-1.5 font-bold">رقم هاتف المساعد الفيدرالي لوتساب</label>
+                <label className="block text-xs text-gray-400 mb-1.5 font-bold">الكود التعريفي للبوت (أو رقم الجوال المرجعي)</label>
                 <input 
                   type="text" 
                   value={phoneInput}
@@ -329,7 +336,7 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
                   className="w-full bg-[#080911] border border-[#21253d] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 transition-all text-right"
                 />
                 <span className="text-[10px] text-gray-500 mt-1 block select-none">
-                  يمكنك استخدام هذا كمعرف هوائي لربط حزم رسائل الـ Webhook.
+                  يمكنك استخدام رقم هاتف أو كود مميز لتمييز البوت والعملاء المستفيدين.
                 </span>
               </div>
 
@@ -452,11 +459,11 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
               </div>
 
               {/* Chat Canvas screen */}
-              <div className="p-4 h-[350px] overflow-y-auto space-y-4 flex flex-col bg-[#0b0c14]">
+              <div className="p-4 h-[350px] overflow-y-auto space-y-4 flex flex-col bg-[#0b0c14] scroll-smooth">
                 {sandboxLogs.map((msg, idx) => (
                   <div 
                     key={idx} 
-                    className={`max-w-[85%] text-xs p-3.5 rounded-2xl leading-relaxed ${
+                    className={`max-w-[85%] text-xs p-3.5 rounded-2xl leading-relaxed whitespace-pre-wrap text-right font-sans ${
                       msg.sender === "user" 
                         ? "bg-purple-600 text-white rounded-br-none self-end" 
                         : "bg-[#181b2e] text-gray-200 border border-[#232840] rounded-bl-none self-start"
@@ -466,11 +473,19 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
                   </div>
                 ))}
                 {sandboxResponseLoading && (
-                  <div className="text-[10px] text-purple-400 self-start bg-[#181b2e] px-4 py-2.5 rounded-xl flex items-center gap-1 select-none">
-                    <span>Gemini يقوم بتحليل السياق وصياغة الرد الآن</span>
-                    <span className="animate-bounce">.</span>
-                    <span className="animate-bounce [animation-delay:0.2s]">.</span>
-                    <span className="animate-bounce [animation-delay:0.4s]">.</span>
+                  <div className="text-[10px] text-purple-400 self-start bg-[#181b2e] px-4 py-3 rounded-2xl border border-[#232840]/60 rounded-bl-none flex items-center gap-2 select-none animate-pulse">
+                    <span className="font-bold flex items-center gap-1.5 font-sans">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
+                      </span>
+                      جاري صياغة الرد الذكي الآن...
+                    </span>
+                    <div className="flex gap-1">
+                      <span className="w-1 h-1 bg-purple-400 rounded-full animate-bounce"></span>
+                      <span className="w-1 h-1 bg-purple-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
+                      <span className="w-1 h-1 bg-purple-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
+                    </div>
                   </div>
                 )}
               </div>
@@ -481,7 +496,7 @@ export default function BotsManager({ user, initialBots, onRefreshBots, botLimit
                   type="text" 
                   value={sandboxMessage}
                   onChange={(e) => setSandboxMessage(e.target.value)}
-                  placeholder="اكتب رسالة تجريبية لتراها كما تراها من وتساب..."
+                  placeholder="جرب محادثة المساعد الذكي واختبر ردوده..."
                   className="flex-1 bg-[#0b0c14] border border-[#22263a] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 transition-all text-right"
                   required
                 />

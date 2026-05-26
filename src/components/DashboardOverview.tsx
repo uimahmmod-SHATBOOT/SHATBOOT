@@ -8,7 +8,8 @@ import {
   Copy, 
   Check, 
   Info,
-  Layers
+  Layers,
+  ExternalLink
 } from "lucide-react";
 import { Bot as BotType, Subscription, UserProfile } from "../types";
 
@@ -19,17 +20,12 @@ interface DashboardOverviewProps {
 }
 
 export default function DashboardOverview({ user, bots, subscription }: DashboardOverviewProps) {
-  const [copiedUrl, setCopiedUrl] = useState(false);
-  const [copiedToken, setCopiedToken] = useState(false);
+  const [copiedUrlIndex, setCopiedUrlIndex] = useState<string | null>(null);
 
-  const localHostUrl = window.location.origin;
-  const webhookUrl = `${localHostUrl}/api/whatsapp/webhook`;
-  const verifyToken = "whatsapp_saas_secure_token_2026";
-
-  const handleCopy = (text: string, setCopied: (v: boolean) => void) => {
+  const handleCopy = (text: string, botId: string) => {
     navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopiedUrlIndex(botId);
+    setTimeout(() => setCopiedUrlIndex(null), 2000);
   };
 
   // Messages percentage calculation
@@ -42,8 +38,8 @@ export default function DashboardOverview({ user, bots, subscription }: Dashboar
       {/* Title greeting */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 select-none">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold font-sans text-white">لوحة تحكم وتساب الذكية</h1>
-          <p className="text-gray-400 text-xs mt-1">مرحباً بك يا {user.displayName}، ألقِ نظرة سريعة على كفاءة الرد التلقائي وإشعارات قنوات الربط النشطة.</p>
+          <h1 className="text-xl md:text-2xl font-bold font-sans text-white">لوحة تحكم البوتات الذكية</h1>
+          <p className="text-gray-400 text-xs mt-1">مرحباً بك يا {user.displayName}، ألقِ نظرة سريعة على كفاءة الرد التلقائي ومشاركة روابط وقنوات البوتات الحية.</p>
         </div>
         <div className="flex items-center gap-2 glass-container px-4 py-2 rounded-xl text-xs text-slate-300">
           <Layers className="w-4 h-4 text-purple-400 shrink-0" />
@@ -106,7 +102,7 @@ export default function DashboardOverview({ user, bots, subscription }: Dashboar
             />
           </div>
           <span className="text-[10px] text-gray-400 mt-2 block">
-            أنشأت حتى الآن {bots.length} مساعدين حواريين ذكيين ومجهزين.
+            أنشأت حتى الآن {bots.length} مساعدين حواريين ذكيين ومجهزين للعمل.
           </span>
         </div>
 
@@ -132,58 +128,75 @@ export default function DashboardOverview({ user, bots, subscription }: Dashboar
 
       </div>
 
-      {/* WEBHOOK SETTINGS DEV GUIDE (CRITICAL FOR SaaS WORKFLOWS) */}
+      {/* QUICK SHARING & QR CODES PORTAL */}
       <div className="glass-card rounded-2xl p-6">
         <div className="flex items-start gap-4 mb-6">
           <div className="w-11 h-11 bg-purple-500/10 border border-purple-500/20 text-purple-400 rounded-xl flex items-center justify-center shrink-0">
             <Zap className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white">ربط وتساب المباشر عبر WhatsApp Cloud API</h3>
+            <h3 className="text-base font-bold text-white">روابط المشاركة السريعة وأكواد الـ QR للمساعدين بالذكاء الاصطناعي</h3>
             <p className="text-gray-400 text-xs mt-0.5">
-              قم بلصق العناوين التالية داخل حساب المطورين الخاص بك في Meta (Meta for Developers) لتفغيل استقبال الردود الفورية تلقائياً على رقمك الخاص.
+              شارك روابط المحادثة المستقلة لبوتات عياداتك أو معارضك أو خدماتك مباشرة مع عملائك، أو قم بعرض كود الاستجابة السريعة (QR Code) لتمكينهم من المسح بالهاتف والبدء فوراً.
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4 border-t border-white/5">
-          
-          {/* Clipboard Block 1 */}
-          <div className="bg-black/35 border border-white/5 rounded-xl p-4 flex flex-col justify-between">
-            <div className="mb-3">
-              <span className="text-[10px] text-purple-400 font-bold uppercase tracking-widest block mb-1">رابط معاودة الاتصال (Webhook Callback URL)</span>
-              <p className="text-[11px] text-gray-400 font-mono truncate">{webhookUrl}</p>
-            </div>
-            <button 
-              onClick={() => handleCopy(webhookUrl, setCopiedUrl)}
-              className="mt-2 text-[11px] font-bold py-1.5 glass-button-secondary rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              {copiedUrl ? <Check className="w-3.5 h-3.5 text-teal-400" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedUrl ? "تم النسخ بنجاح!" : "نسخ عنوان الويب هـوك"}
-            </button>
+        {bots.length === 0 ? (
+          <div className="py-6 text-center bg-black/15 border border-dashed border-white/5 rounded-2xl select-none">
+            <p className="text-xs text-gray-500">لا تتوفر أي بوتات حالياً لتوليد روابط المشاركة وأكواد الـ QR الخاصة بها. يرجى إنشاء بوت أولاً.</p>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-white/5">
+            {bots.map((bot) => {
+              const bUrl = `${window.location.origin}/?bot=${bot.id}`;
+              const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(bUrl)}`;
 
-          {/* Clipboard Block 2 */}
-          <div className="bg-black/35 border border-white/5 rounded-xl p-4 flex flex-col justify-between">
-            <div className="mb-3">
-              <span className="text-[10px] text-purple-400 font-bold uppercase tracking-widest block mb-1">رمز التحقق المعياري (Verify Token)</span>
-              <p className="text-[11px] text-gray-400 font-mono text-left">{verifyToken}</p>
-            </div>
-            <button 
-              onClick={() => handleCopy(verifyToken, setCopiedToken)}
-              className="mt-2 text-[11px] font-bold py-1.5 glass-button-secondary rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              {copiedToken ? <Check className="w-3.5 h-3.5 text-teal-400" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedToken ? "تم النسخ بنجاح!" : "نسخ رمز التحقق الفيدرالي"}
-            </button>
+              return (
+                <div key={bot.id} className="bg-black/35 border border-white/5 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="text-xs font-bold text-white flex items-center gap-1.5 font-sans">
+                        <span className="w-2 h-2 rounded-full bg-purple-500" />
+                        {bot.name}
+                      </h4>
+                      <p className="text-[10px] text-gray-400 mt-1 line-clamp-1">{bot.businessDescription}</p>
+                    </div>
+                    {/* Inline QR */}
+                    <div className="p-1 px-1.5 bg-white rounded-lg shrink-0 scale-90">
+                      <img src={qrImg} alt={`QR code for ${bot.name}`} className="w-10 h-10 object-contain" referrerPolicy="no-referrer" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <span className="text-[9px] text-purple-400 font-bold uppercase block">الرابط المباشر لمشاركة البوت:</span>
+                    <div className="flex bg-black/50 border border-white/5 rounded-xl px-3 py-2 items-center justify-between">
+                      <span className="text-[10.5px] text-gray-300 font-mono truncate max-w-[180px] select-all">{bUrl}</span>
+                      <button 
+                        onClick={() => handleCopy(bUrl, bot.id)}
+                        className="p-1 px-2.5 bg-purple-600/20 hover:bg-purple-600 border border-purple-500/20 hover:border-purple-500 rounded-lg text-[10px] text-purple-300 hover:text-white transition-all cursor-pointer font-bold"
+                      >
+                        {copiedUrlIndex === bot.id ? "تم النسخ!" : "نسخ الرابط"}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 justify-end pt-1 shrink-0 select-none">
+                    <a 
+                      href={bUrl} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-[10px] text-slate-300 hover:text-white font-bold flex items-center gap-1 py-1.5 px-3 bg-white/5 rounded-lg border border-white/5 hover:bg-white/10 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      فتح نافذة المحادثة الحيوية
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-
-        </div>
-
-        <div className="mt-4 bg-purple-950/20 border border-purple-500/20 rounded-xl px-4 py-3 flex items-start gap-2.5 text-xs text-purple-300">
-          <Info className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
-          <span>في حال كان لديك أي تساؤل حول خطوات التسجيل في Meta Developers، يرجى مراجعة صفحة الأسئلة الشائعة أو طلب مساعدة فريق الدعم التقني لتوجيه خوادم التوصيل بكفاءة.</span>
-        </div>
+        )}
       </div>
 
       {/* SVG CUSTOM BAR CHART */}

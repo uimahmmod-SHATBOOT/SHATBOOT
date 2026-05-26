@@ -126,11 +126,11 @@ export default function SubscriptionManager({ userId, initialSubscription, onRef
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-purple-400 shrink-0" />
-                <span>بوت وتساب نشط واحد فقط</span>
+                <span>مساعد ذكي نشط واحد فقط</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-purple-400 shrink-0" />
-                <span>الربط عبر الـ Webhook لـ Meta</span>
+                <span>روابط مشاركة مستقلة مع كود QR مدمج</span>
               </div>
             </div>
           </div>
@@ -167,7 +167,7 @@ export default function SubscriptionManager({ userId, initialSubscription, onRef
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-purple-400 shrink-0" />
-                <span>حتى ٥ بوتات نشطة مع محاكي مدمج</span>
+                <span>حتى ٥ مساعدين حواريين مع محاكي مدمج</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-purple-400 shrink-0" />
@@ -175,7 +175,7 @@ export default function SubscriptionManager({ userId, initialSubscription, onRef
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-purple-400 shrink-0" />
-                <span>مستقر ١٠٠٪ لخوادم وتساب الرسمية</span>
+                <span>رابط محادثة مستقل مع QR لكل مساعد</span>
               </div>
             </div>
           </div>

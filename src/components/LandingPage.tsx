@@ -19,15 +19,16 @@ interface LandingPageProps {
   onNavigateToAuth: (mode: "login" | "register") => void;
   onEnterDemo: () => void;
   isLoggedIn: boolean;
+  onLogout?: () => void;
 }
 
-export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn }: LandingPageProps) {
+export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn, onLogout }: LandingPageProps) {
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
   
   // Interactive bot preview state
   const [demoMessage, setDemoMessage] = useState("");
   const [demoChat, setDemoChat] = useState<Array<{ sender: "user" | "bot"; text: string }>>([
-    { sender: "bot", text: "مرحباً بك! أنا مساعد وتساب الذكي لمتجركم الفاخر. كيف يمكنني إرشادك اليوم؟ ✨" },
+    { sender: "bot", text: "مرحباً بك! أنا مساعدك الذكي لمتجركم الفاخر. كيف يمكنني إرشادك اليوم؟ ✨" },
     { sender: "user", text: "هل يتوفر عطر صيفي منعش؟" },
     { sender: "bot", text: "بكل تأكيد! نقترح عليك عطر 'نسيم الصيف' بعبق الليمون والمحيط البارد. متوفر الآن بخصم خاص ٢٠٪ ليصبح ٢٤٠ ريال فقط مع توصيل مجاني. هل ترغب بحجز عينة؟" }
   ]);
@@ -48,7 +49,7 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
       let reply = "يسعدنا جداً استفسارك! نود إفادتك بأن جميع منتجاتنا معززة بالضمان الذهبي وتصلك أينما كنت في غضون ٢٤ ساعة. هل لديك استفسار آخر بخصوص الأسعار أو التوصيل؟";
       const lower = sentText.toLowerCase();
       if (lower.includes("خصم") || lower.includes("عرض") || lower.includes("سعر")) {
-        reply = "نعم! لدينا خصم حصري لعملاء وتساب البوت بنسبة ١٥٪ باستخدام الكود: WA15 عند الدفع. يسري العرض حتى نهاية الأسبوع الحالي.";
+        reply = "نعم! لدينا خصم حصري لعملاء البوت بنسبة ١٥٪ باستخدام الكود: SALE15 عند الدفع. يسري العرض حتى نهاية الأسبوع الحالي.";
       } else if (lower.includes("رقم") || lower.includes("تواصل")) {
         reply = "يمكنك دائماً التواصل مع ممثلي الدعم الفني البشريين مباشرة بالضغط على خيار تحويل المحادثة في القائمة، أو الاتصال بالرقم العام 920000000.";
       }
@@ -59,8 +60,8 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
 
   const faqs = [
     {
-      q: "كيف يتم ربط البوت بحساب وتساب الخاص بي؟",
-      a: "يتم الربط بشكل كامل وخلال دقيقتين فقط باستخدام WhatsApp Cloud API الرسمي التابع لـ Meta. نوفر لك دليل خطوة بخطوة ورموز ويبهوك (Webhooks) جاهزة للنسخ لتتمكن من استقبال وإرسال الرسائل بشكل آلي ومصرح بالكامل."
+      q: "كيف يمكنني مشاركة المساعد واستخدامه مع زواري؟",
+      a: "يمكنك الحصول فوراً على رابط مشاركة فريد لكل مساعد تقوم بإنشائه، مع كود استجابة سريعة تلقائي (QR Code). يمكنك مشاركة الرابط عبر وسائل التواصل، أو إدراجه في موقعك، أو طباعة كود الـ QR في محلك أو عيادتك ليمسحه العملاء بالهاتف ويبدأوا محاورة فورية."
     },
     {
       q: "هل أحتاج إلى خبرة في البرمجة لتهيئة توجيهات الذكاء الاصطناعي؟",
@@ -72,7 +73,7 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
     },
     {
       q: "هل يستطيع البوت الرد على اللهجات العامية العربية؟",
-      a: "نعم وبكفاءة مذهلة! بفضل دمج أقوى طرازات الذكاء الاصطناعي Gemini 3.5، يفهم البوت اللهجة السعودية، الخليجية، المصرية، ويصيغ ردوداً دافئة ومخصصة تزيد من ولاء عملائك وترفع قيمة المبيعات."
+      a: "نعم وبكفاءة مذهلة! بفضل دمج أقوى طرازات الذكاء الاصطناعي Gemini، يفهم البوت اللهجة السعودية، الخليجية، المصرية، ويصيغ ردوداً دافئة ومخصصة تزيد من ولاء عملائك وترفع قيمة المبيعات."
     }
   ];
 
@@ -91,7 +92,7 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
               <Bot className="w-5 h-5 text-white" />
             </div>
             <span className="font-sans font-bold text-lg tracking-tight text-white">
-              SaaS <span className="text-purple-400">WhatsApp AI</span>
+              SaaS <span className="text-purple-400">Smart Bots</span>
             </span>
           </div>
           
@@ -102,15 +103,23 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
             <a href="#faq" className="hover:text-white transition-colors">الأسئلة الشائعة</a>
           </nav>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             {isLoggedIn ? (
-              <button 
-                onClick={onEnterDemo}
-                className="px-5 py-2 glass-button-secondary text-sm text-purple-400 rounded-full transition-all cursor-pointer font-medium flex items-center gap-1.5"
-              >
-                انتقل للوحة التحكم
-                <ArrowLeft className="w-4 h-4 rotate-180" />
-              </button>
+              <>
+                <button 
+                  onClick={onEnterDemo}
+                  className="px-5 py-2 glass-button-secondary text-sm text-purple-400 rounded-full transition-all cursor-pointer font-medium flex items-center gap-1.5"
+                >
+                  انتقل للوحة التحكم
+                  <ArrowLeft className="w-4 h-4 rotate-180" />
+                </button>
+                <button 
+                  onClick={onLogout}
+                  className="px-4 py-2 bg-red-950/20 hover:bg-red-900/30 border border-red-500/20 hover:border-red-500 text-xs text-red-400 hover:text-red-300 rounded-full transition-all cursor-pointer font-medium"
+                >
+                  تسجيل الخروج
+                </button>
+              </>
             ) : (
               <>
                 <button 
@@ -139,11 +148,11 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
         </div>
 
         <h1 className="text-3xl md:text-5xl lg:text-6xl font-sans font-bold tracking-tight text-white max-w-4xl leading-[1.2] md:leading-[1.15]">
-          حوّل وتساب إلى <span className="text-transparent bg-clip-text bg-gradient-to-l from-purple-400 to-indigo-400">ممثل مبيعات خارق</span> يعمل معك على مدار الساعة!
+          اصنع <span className="text-transparent bg-clip-text bg-gradient-to-l from-purple-400 to-indigo-400">مساعدين حواريين خارقين</span> يعملون معك على مدار الساعة!
         </h1>
 
         <p className="mt-6 text-gray-400 text-sm md:text-lg max-w-2xl leading-relaxed">
-          قم بإنشاء وتدريب بوتات وتساب ذكية تفهم نشاطك التجاري بالكامل، وتجيب على استفسارات العملاء بدقة مذهلة، وتحجز المواعيد وتزيد مبيعاتك بشكل آلي وآمن.
+          قم بإنشاء وتدريب بوتات محادثة ذكية تفهم نشاطك التجاري بالكامل، وتجيب على استفسارات زوارك بدقة مذهلة، مع روابط مشاركة عامة وأكواد QR حيوية.
         </p>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center gap-4">
@@ -164,7 +173,7 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
         </div>
 
         <div className="mt-6 text-xs text-gray-500 flex items-center gap-4">
-          <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-purple-400" /> ممتثل لسياسات Meta الرسمية</span>
+          <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-purple-400" /> ممتثل لأحدث معايير الأمان والخصوصية</span>
           <span>•</span>
           <span className="flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-purple-400" /> تفعيل فوري بـ ٣ خطوات</span>
         </div>
@@ -175,7 +184,7 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
         <div className="max-w-7xl mx-auto">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-2xl md:text-4xl lg:text-5xl font-sans font-bold text-white">
-              أقوى حزمة ذكاء اصطناعي لوتساب في مكان واحد
+              أقوى حزمة ذكاء اصطناعي تفاعلية في مكان واحد
             </h2>
             <p className="mt-4 text-gray-400 text-sm md:text-base leading-relaxed">
               نوفر لك واجهات حديثة وقوية تنافس كبرى الأنظمة العالمية لتمنح نشاطك التجاري قفزة تنافسية حقيقية.
@@ -200,9 +209,9 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
               <div className="w-11 h-11 bg-purple-950/50 border border-purple-500/20 text-purple-400 rounded-xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
                 <Zap className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-bold text-white mb-2">مذياع الـ Webhook الفوري</h3>
+              <h3 className="text-lg font-bold text-white mb-2">روابط المشاركة السريعة</h3>
               <p className="text-gray-400 text-xs leading-relaxed">
-                أنشأنا نظام ربط قوي يستقبل رسائل وتساب عبر الـ Webhook لـ Meta وركّبنا معالجة فورية فائقة السرعة.
+                أنشأنا نظام مشاركة قوي يولّد روابط مستقلة وكود استجابة QR لكل مساعد ذكي لتتمكن من نشره لعملائك بالثانية.
               </p>
             </div>
 
@@ -241,7 +250,7 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
               <Smartphone className="w-5 h-5" />
             </div>
             <h2 className="text-2xl md:text-4xl font-sans font-bold text-white leading-tight">
-              جرّب الذكاء الحواري <br />لبوت وتساب الآن!
+              جرّب الذكاء الحواري <br />للمساعد الذكي الآن!
             </h2>
             <p className="mt-4 text-gray-400 text-sm md:text-base leading-relaxed">
               هذه محاكاة حية لطريقة عمل البوت على هاتف العميل. اكتب سؤالاً حول 'شراء عطر' أو 'الحصول على خصم' وشاهد كيف تفهم خوارزمياتنا رغبات العميل وصياغة رد مخصص يدفعه للشراء بسعادة.
@@ -366,7 +375,7 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-gray-300">
                     <Check className="w-4 h-4 text-purple-400 shrink-0" />
-                    <span>بوت وتساب نشط واحد</span>
+                    <span>مساعد ذكي نشط واحد</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-gray-400 line-through">
                     <Check className="w-4 h-4 text-gray-600 shrink-0" />
@@ -410,7 +419,7 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-gray-200">
                     <Check className="w-4 h-4 text-purple-400 shrink-0" />
-                    <span>دعم تيار الـ Webhook الفوري</span>
+                    <span>روابط مشاركة مستقلة مع كود QR مدمج</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-gray-200">
                     <Check className="w-4 h-4 text-purple-400 shrink-0" />
@@ -443,7 +452,7 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
                 <div className="space-y-3.5 border-t border-gray-800/60 pt-6">
                   <div className="flex items-center gap-2.5 text-xs text-gray-300">
                     <Check className="w-4 h-4 text-purple-400 shrink-0" />
-                    <span>عدد رسائل وتساب غير محدود</span>
+                    <span>عدد رسائل ومحاورات غير محدود</span>
                   </div>
                   <div className="flex items-center gap-2.5 text-xs text-gray-300">
                     <Check className="w-4 h-4 text-purple-400 shrink-0" />
@@ -513,9 +522,9 @@ export default function LandingPage({ onNavigateToAuth, onEnterDemo, isLoggedIn 
             <div className="w-6 h-6 bg-purple-600/20 text-purple-400 rounded-lg flex items-center justify-center">
               <Bot className="w-3.5 h-3.5" />
             </div>
-            <span className="font-bold text-white">AI WhatsApp SaaS Platform</span>
+            <span className="font-bold text-white">AI Smart Bots Platform</span>
           </div>
-          <p>© {new Date().getFullYear()} جميع الحقوق محفوظة لـ SaaS WhatsApp AI. صمم بأعلى معايير الإتقان.</p>
+          <p>© {new Date().getFullYear()} جميع الحقوق محفوظة لـ SaaS Smart Bots. صمم بأعلى معايير الإتقان.</p>
           <div className="flex items-center gap-4">
             <a href="#" className="hover:text-gray-300 transition-colors">سياسة الخصوصية</a>
             <span>•</span>

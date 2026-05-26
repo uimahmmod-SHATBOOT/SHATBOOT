@@ -104,10 +104,27 @@ app.post("/api/whatsapp/webhook", async (req: Request, res: Response) => {
   // Fallback bot configuration values in case of client database offline state
   let systemPrompt = "أنت مساعد بوت وتساب للتجارة الإلكترونية والخدمات الذكية.";
   let botName = "المساعد الذكي";
+  let personality = "ودود، راقي، محترف ومتحدث لبق باللغة العربية الفصحى.";
+  let history: Array<{ sender: "bot" | "customer" | "user"; text: string }> = [];
 
   if (payload.botConfig) {
     systemPrompt = payload.botConfig.customPrompt || systemPrompt;
     botName = payload.botConfig.name || botName;
+    personality = payload.botConfig.personality || personality;
+  }
+
+  if (payload.history && Array.isArray(payload.history)) {
+    history = payload.history;
+  }
+
+  // Slice history to only the last 10 messages for memory limits
+  const last10 = history.slice(-10);
+  let memoryStr = "";
+  if (last10.length > 0) {
+    memoryStr = "\n\nسجل آخر 10 رسائل في هذه المحادثة لتذكيرك بالسياق:\n" + last10.map(m => {
+      const actor = m.sender === "bot" ? `المساعد الذكي (${botName})` : `العميل (${customerName})`;
+      return `${actor}: ${m.text}`;
+    }).join("\n");
   }
 
   let finalReply = "";
@@ -115,12 +132,27 @@ app.post("/api/whatsapp/webhook", async (req: Request, res: Response) => {
   // Call Gemini using generative SDK
   if (ai) {
     try {
-      console.log(`Instructing Gemini with prompt layout for Bot [${botName}]`);
+      console.log(`Instructing Gemini with prompt layout for Bot [${botName}], Personality [${personality}]`);
       const response = await ai.models.generateContent({
         model: "gemini-3.5-flash",
-        contents: `السياق وتعليمات البوت: ${systemPrompt}\n\nسؤال العميل: ${messageText}`,
+        contents: `العميل الحالي: ${customerName} (${customerPhone})
+اسم المساعد: ${botName}
+شخصية المساعد وأسلوبه: ${personality}
+التوجيهات والمهام الأساسية: ${systemPrompt}${memoryStr}
+
+رسالة العميل الجديدة الأخيرة: ${messageText}`,
         config: {
-          systemInstruction: systemPrompt + " رد دائماً باللغة العربية باختصار مهدب وبشكل محترف.",
+          systemInstruction: `أنت مساعد واتساب ذكي ومحترف بالكامل لخدمة العملاء.
+اسمك هو: ${botName}.
+شخصيتك وأسلوبك: ${personality}.
+المهام والتعليمات الإجبارية للنشاط التجاري: ${systemPrompt}.
+
+تعليمات التنسيق الفائقة للردود العربية:
+1. رد دائماً باللغة العربية السلسة وبمظهر منظم ومريح للعين ومهيأ تماماً لاتجاه اليمين لليسار (RTL).
+2. استخدم سطراً فارغاً للتفريق بين الأفكار الرئيسية بدلاً من الكتل النصية الطويلة المضغوطة.
+3. استخدم الرموز التعبيرية (Emojis) اللطيفة برفق وملاءمة لتعزيز التفاعل الإنساني.
+4. حافظ على الإيجاز الشديد والاختصار المفيد (لا يتجاوز الرد البارد 2-3 جمل أو نقاط رئيسية قصيرة).
+5. تجنب ذكر أي بيانات تقنية أو لغات برمجة، وتصرف كإنسان لبق يحب مساعدة العميل ومستعد دائماً لخدمته.`,
           temperature: 0.7,
         }
       });
@@ -130,14 +162,14 @@ app.post("/api/whatsapp/webhook", async (req: Request, res: Response) => {
       finalReply = `مرحباً بك! شكراً لتواصلك معنا. نحن نقدر استفسارك ومستعدون للمساعدة. (وضع محاكاة: لم نتمكن من الاتصال بالذكاء الاصطناعي بسبب: ${error instanceof Error ? error.message : "خطأ غير معروف"})`;
     }
   } else {
-    // Elegant offline deterministic conversational fallback
+    // Elegant offline deterministic conversational fallback leveraging custom prompts
     const textLower = messageText.toLowerCase();
     if (textLower.includes("سعر") || textLower.includes("بكم") || textLower.includes("قيمة")) {
-      finalReply = `تفخر علامتنا التجارية بتقديم أرقى المنتجات بأسعار تبدأ من ٢٠٠ ريال فقط! يمكنك استعراض الكتالوج واختيار ما يناسب ذوقك الرفيع.`;
+      finalReply = `أهلاً بك يا ${customerName}! بصفتي ${botName} وبشخصيتي الـ ${personality}، يسعدني إعلامك بأن أسعار خدماتنا ملائمة تماماً وتبدأ من ٢٠٠ ريال فقط. هل ترغب في الاطلاع على الكتالوج؟`;
     } else if (textLower.includes("موعد") || textLower.includes("حجز") || textLower.includes("ساعة")) {
-      finalReply = `سنسعد كثيراً بحجز موعد لك! يرجى تزويدنا بالاسم الثلاثي وسيقوم المندوب بالتنسيق لموعدك المناسب فوراً.`;
+      finalReply = `سنسعد كثيراً بتنسيق موعد مناسب لك! يرجى التفضل بتزويدي باسمك وجوالك وسيقوم مندوبنا بالتواصل المباشر معك.`;
     } else {
-      finalReply = `أهلاً بك يا ${customerName}! يسعدني جداً ترحيبك بـ ${botName}. كيف ترغب في أن أساعدك اليوم بخصوص خدماتنا الفاخرة؟`;
+      finalReply = `أهلاً بك يا ${customerName}! أنا المساعد الذكي ${botName}. كيف يمكنني مساعدتك اليوم بخصوص خدماتنا الفاخرة؟`;
     }
   }
 
@@ -158,7 +190,7 @@ app.post("/api/whatsapp/webhook", async (req: Request, res: Response) => {
 // -----------------------------------------------------------------
 // Directly triggers Gemini for playground testing of prompts inside Dashboard
 app.post("/api/gemini/reply", async (req: Request, res: Response) => {
-  const { prompt, customPrompt, personality } = req.body;
+  const { prompt, customPrompt, personality, history } = req.body;
 
   if (!prompt) {
     res.status(400).json({ error: "Missing prompt parameter!" });
@@ -167,13 +199,37 @@ app.post("/api/gemini/reply", async (req: Request, res: Response) => {
 
   console.log("Direct Playground Call with prompt:", prompt);
 
+  let memoryStr = "";
+  if (history && Array.isArray(history)) {
+    const last10 = history.slice(-10);
+    if (last10.length > 0) {
+      memoryStr = "\n\nسجل آخر 10 رسائل في هذه المحادثة لتذكيرك بالسياق:\n" + last10.map(m => {
+        const actor = m.sender === "bot" ? "البوت (أنت)" : "العميل (المستخدم)";
+        return `${actor}: ${m.text}`;
+      }).join("\n");
+    }
+  }
+
   if (ai) {
     try {
       const response = await ai.models.generateContent({
         model: "gemini-3.5-flash",
-        contents: prompt,
+        contents: `التعليمات الأساسية للبوت: ${customPrompt || "المساعدة الفورية"}
+شخصية البوت المحددة: ${personality || "ودود ومحترف"}
+${memoryStr}
+
+رسالة العميل الجديدة الأخيرة: ${prompt}`,
         config: {
-          systemInstruction: `أنت بوت ذكي محترف للتواصل على وتساب. شخصيتك هي: ${personality || "ودود ومحترف"}. وسياق عملك هو: ${customPrompt || "المساعدة الفورية"}. رد دائماً باللغة العربية بأسلوب راقٍ.`,
+          systemInstruction: `أنت مساعد واتساب ذكي ومحترف بالكامل لخدمة العملاء.
+شخصيتك وأسلوبك: ${personality || "ودود ومحترف"}.
+التعليمات الأساسية للنشاط التجاري: ${customPrompt || "المساعدة الفورية"}.
+
+تعليمات التنسيق الفائقة للردود العربية:
+1. رد دائماً باللغة العربية السلسة وبمظهر منظم ومريح للعين ومهيأ تماماً لاتجاه اليمين لليسار (RTL).
+2. استخدم سطراً فارغاً للتفريق بين الأفكار الرئيسية بدلاً من الكتل النصية الطويلة المضغوطة.
+3. استخدم الرموز التعبيرية (Emojis) اللطيفة برفق وملاءمة لتعزيز التفاعل الإنساني.
+4. حافظ على الإيجاز الشديد والاختصار المفيد (لا يتجاوز الرد البارد 2-3 جمل أو نقاط رئيسية قصيرة).
+5. تجنب ذكر أي بيانات تقنية أو لغات برمجة، وتصرف كإنسان لبق يحب مساعدة العميل ومستعد دائماً لخدمته.`,
           temperature: 0.7,
         }
       });
@@ -219,4 +275,8 @@ async function startServer() {
   });
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+export default app;

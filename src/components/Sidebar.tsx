@@ -75,7 +75,7 @@ export default function Sidebar({ user, activeTab, onTabChange, onLogout, isOpen
                 <Bot className="w-4 h-4 text-white" />
               </div>
               <span className="font-sans font-bold text-base text-white tracking-tight">
-                منصة <span className="text-purple-400">وتساب AI</span>
+                منصة <span className="text-purple-400">البوتات الذكية AI</span>
               </span>
             </div>
           </div>

@@ -7,7 +7,8 @@ import {
   Check, 
   Key, 
   CheckCircle,
-  Database
+  Database,
+  LogOut
 } from "lucide-react";
 import { UserProfile } from "../types";
 import { dbService } from "../services/db";
@@ -15,9 +16,10 @@ import { dbService } from "../services/db";
 interface SettingsManagerProps {
   user: UserProfile;
   onRefreshUser: (updatedUser: UserProfile) => void;
+  onLogout: () => void;
 }
 
-export default function SettingsManager({ user, onRefreshUser }: SettingsManagerProps) {
+export default function SettingsManager({ user, onRefreshUser, onLogout }: SettingsManagerProps) {
   const [displayName, setDisplayName] = useState(user.displayName);
   const [email, setEmail] = useState(user.email);
   const [geminiModel, setGeminiModel] = useState("gemini-1.5-flash");
@@ -163,6 +165,27 @@ export default function SettingsManager({ user, onRefreshUser }: SettingsManager
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* Active Session Block */}
+          <div className="bg-[#10121d] border border-[#21253d] rounded-2xl p-6 space-y-4">
+            <div className="flex items-center gap-2 text-red-400 font-bold text-xs border-b border-gray-800/40 pb-3 select-none">
+              <LogOut className="w-5 h-5 text-red-450" />
+              <span>إدارة جلسة الاتصال الحالية</span>
+            </div>
+
+            <p className="text-gray-400 text-[11px] leading-relaxed select-none">
+              إذا كنت تود الخروج من هذا الحساب الآمن والدخول بحساب شريك آخر أو العودة للصفحة الرئيسية للمنصة.
+            </p>
+
+            <button
+              type="button"
+              onClick={onLogout}
+              className="w-full py-2.5 px-4 bg-red-650/10 hover:bg-red-600 border border-red-500/20 hover:border-red-500 text-red-400 hover:text-white rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 select-none"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>تسجيل الخروج الآمن</span>
+            </button>
           </div>
 
           {/* Danger zone block */}
