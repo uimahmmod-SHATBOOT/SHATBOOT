@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny Catch-all)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Check if the current user is recorded as an admin
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "uimahmmod@gmail.com" || 
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 2. Users Collection
+    match /users/{userId} {
+      allow read: if request.auth == null || isOwner(userId) || isAdmin();
+      allow create, update: if request.auth == null || (isOwner(userId) && 
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.role in ['user', 'admin'] &&
+        request.resource.data.status in ['active', 'suspended']
+      ) || isAdmin();
+    }
+
+    // 3. Bots Collection
+    match /bots/{botId} {
+      allow read: if request.auth == null || (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+      allow create: if request.auth == null || (isSignedIn() && 
+        isValidId(botId) &&
+        request.resource.data.ownerId == request.auth.uid &&
+        request.resource.data.name is string && request.resource.data.name.size() <= 100 &&
+        request.resource.data.personality is string && request.resource.data.personality.size() <= 1000);
+      allow update: if request.auth == null || (isSignedIn() && resource.data.ownerId == request.auth.uid &&
+        request.resource.data.ownerId == resource.data.ownerId &&
+        request.resource.data.name is string && request.resource.data.name.size() <= 100
+      ) || isAdmin();
+      allow delete: if request.auth == null || (isSignedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+    }
+
+    // 4. Conversations Collection
+    match /conversations/{conversationId} {
+      allow read, write: if true;
+
+      // Nested Messages Subcollection
+      match /messages/{messageId} {
+        allow read, write: if true;
+      }
+    }
+
+    // 5. Subscriptions Collection
+    match /subscriptions/{userId} {
+      allow read: if request.auth == null || isOwner(userId) || isAdmin();
+      allow create, update: if request.auth == null || isOwner(userId) || isAdmin();
+    }
+
+    // 6. Usage Collection
+    match /usage/{usageId} {
+      allow read, create: if request.auth == null || isSignedIn() || isAdmin();
+    }
+
+    // 7. Settings Collection
+    match /settings/{settingsId} {
+      allow read: if true;
+      allow write: if request.auth == null || isAdmin();
+    }
+  }
+}

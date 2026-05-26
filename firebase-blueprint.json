@@ -1,0 +1,131 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information and roles",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Auth UID" },
+        "email": { "type": "string", "format": "email", "description": "Email address" },
+        "displayName": { "type": "string", "description": "Full display name" },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "Role of user" },
+        "status": { "type": "string", "enum": ["active", "suspended"], "description": "Account status" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of creation" }
+      },
+      "required": ["uid", "email", "role", "status", "createdAt"]
+    },
+    "Bot": {
+      "title": "AI Bot Settings",
+      "description": "Configuration for an AI WhatsApp Bot",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Bot unique identifier" },
+        "name": { "type": "string", "description": "Bot name" },
+        "businessDescription": { "type": "string", "description": "Description of the business" },
+        "personality": { "type": "string", "description": "Tone and personality of the AI assistant" },
+        "customPrompt": { "type": "string", "description": "System prompt for LLM routing" },
+        "ownerId": { "type": "string", "description": "UID of the owner" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "phoneInput": { "type": "string", "description": "Linked phone number or identity" },
+        "isActive": { "type": "boolean", "description": "Status of the bot" }
+      },
+      "required": ["id", "name", "businessDescription", "personality", "customPrompt", "ownerId", "createdAt", "isActive"]
+    },
+    "Conversation": {
+      "title": "Customer Conversation",
+      "description": "WhatsApp chat thread with a customer",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique chat combination ID" },
+        "botId": { "type": "string", "description": "Associated bot ID" },
+        "customerName": { "type": "string", "description": "WhatsApp profile name" },
+        "customerPhone": { "type": "string", "description": "WhatsApp phone number" },
+        "lastMessage": { "type": "string", "description": "Last sent text payload" },
+        "lastMessageTime": { "type": "string", "format": "date-time", "description": "Timestamp of last message" },
+        "status": { "type": "string", "enum": ["replied", "pending"], "description": "Status of reply sequence" }
+      },
+      "required": ["id", "botId", "customerName", "customerPhone", "lastMessage", "lastMessageTime", "status"]
+    },
+    "Message": {
+      "title": "Message Log",
+      "description": "Individual incoming or outgoing chat bubble description",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique message code" },
+        "conversationId": { "type": "string", "description": "Target chat conversation ID" },
+        "text": { "type": "string", "description": "Message transcript content" },
+        "sender": { "type": "string", "enum": ["bot", "customer"], "description": "Who generated the message" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Server time of event" }
+      },
+      "required": ["id", "conversationId", "text", "sender", "timestamp"]
+    },
+    "Subscription": {
+      "title": "User Subscription Tier",
+      "description": "SaaS package allowance and usages",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Subscriber client UID" },
+        "plan": { "type": "string", "enum": ["starter", "pro", "business"], "description": "Tier name" },
+        "messagesUsed": { "type": "integer", "description": "Accumulated usage count" },
+        "messageLimit": { "type": "integer", "description": "Permitted volume allowance" },
+        "botLimit": { "type": "integer", "description": "Permitted concurrent bots" },
+        "status": { "type": "string", "enum": ["active", "cancelled", "expired"], "description": "Subscription status" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last modified time" }
+      },
+      "required": ["userId", "plan", "messagesUsed", "messageLimit", "botLimit", "status", "updatedAt"]
+    },
+    "Usage": {
+      "title": "SaaS System Usage Log",
+      "description": "Daily utilization metrics tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Log identification" },
+        "userId": { "type": "string", "description": "Trigger user uid" },
+        "botId": { "type": "string", "description": "Involved bot ID" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Occurred timestamp" }
+      },
+      "required": ["id", "userId", "botId", "timestamp"]
+    },
+    "Setting": {
+      "title": "Global Settings",
+      "description": "Platform meta details for operations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Primary settings record" },
+        "systemMaintenance": { "type": "boolean", "description": "Freeze flag" },
+        "defaultModel": { "type": "string", "description": "LLM selector name" }
+      },
+      "required": ["id", "systemMaintenance", "defaultModel"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User storage node indexed by UID"
+    },
+    "/bots/{botId}": {
+      "schema": "Bot",
+      "description": "Bot storage nodes for configurations in SaaS"
+    },
+    "/conversations/{conversationId}": {
+      "schema": "Conversation",
+      "description": "Customer thread pointers"
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Detailed trace of message timelines"
+    },
+    "/subscriptions/{userId}": {
+      "schema": "Subscription",
+      "description": "Billing alignment details"
+    },
+    "/usage/{usageId}": {
+      "schema": "Usage",
+      "description": "Telemetry logs"
+    },
+    "/settings/{settingsId}": {
+      "schema": "Setting",
+      "description": "Meta nodes"
+    }
+  }
+}

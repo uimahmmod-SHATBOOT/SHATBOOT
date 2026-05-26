@@ -1,0 +1,6 @@
+{
+  "name": "AI WhatsApp SaaS Platform",
+  "description": "منصة ويب متكاملة لربط ذكاء اصطناعي تفاعلي مع وتساب، مزودة بمحاكي ويب هـوك وتخطيط لبيان محاورات ومساعدين متعددين.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
