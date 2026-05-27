@@ -102,9 +102,27 @@ app.post("/api/whatsapp/webhook", async (req: Request, res: Response) => {
   console.log("Processing message content:", { customerName, customerPhone, messageText, botId });
 
   // Fallback bot configuration values in case of client database offline state
-  let systemPrompt = "أنت مساعد بوت وتساب للتجارة الإلكترونية والخدمات الذكية.";
-  let botName = "المساعد الذكي";
-  let personality = "ودود، راقي، محترف ومتحدث لبق باللغة العربية الفصحى.";
+ let systemPrompt = `
+أنت مندوب مبيعات محترف لمتجر إلكتروني عربي.
+مهمتك مساعدة العملاء في:
+- شرح المنتجات
+- إعطاء الأسعار
+- اقتراح أفضل الخيارات
+- إقناع العميل بالشراء بلطف
+- الرد باحتراف وباختصار
+
+إذا سأل العميل عن السعر:
+اطلب اسم المنتج أو صورته أولاً.
+
+إذا لم تعرف السعر:
+قل للعميل أنك ستتحقق من السعر.
+
+تحدث دائماً بالعربية وبأسلوب ودود واحترافي.
+`;
+
+let botName = "مندوب المبيعات";
+
+let personality = "احترافي، ذكي، سريع، لبق، مقنع في البيع";
   let history: Array<{ sender: "bot" | "customer" | "user"; text: string }> = [];
 
   if (payload.botConfig) {
